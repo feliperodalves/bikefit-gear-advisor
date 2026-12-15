@@ -3,6 +3,7 @@ import { Bike } from 'lucide-react';
 import type { BikeZone } from '@bikefit/shared';
 import { BikeDiagramDemo } from './pages/BikeDiagramDemo';
 import { FitTriage } from './pages/FitTriage';
+import { GearTracker } from './pages/GearTracker';
 
 export const DEMO_HASH = '#/demo/bike-diagram';
 
@@ -17,7 +18,10 @@ function useHash() {
   return hash;
 }
 
-const TABS = [{ id: 'fit-triage', label: 'Fit Triage' }] as const;
+const TABS = [
+  { id: 'fit-triage', label: 'Fit Triage' },
+  { id: 'gear', label: 'Gear' },
+] as const;
 type TabId = (typeof TABS)[number]['id'];
 
 /** Tabs share one diagram selection so sibling views (WO-4) stay in sync. */
@@ -40,7 +44,10 @@ function TabShell() {
           </button>
         ))}
       </div>
-      <div role="tabpanel">{tab === 'fit-triage' && <FitTriage selectedZone={selectedZone} onSelectZone={setSelectedZone} />}</div>
+      <div role="tabpanel">
+        {tab === 'fit-triage' && <FitTriage selectedZone={selectedZone} onSelectZone={setSelectedZone} />}
+        {tab === 'gear' && <GearTracker selectedZone={selectedZone} onSelectZone={setSelectedZone} />}
+      </div>
     </>
   );
 }
