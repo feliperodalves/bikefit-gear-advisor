@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Bike } from 'lucide-react';
-import { ZoneSchema } from '@bikefit/shared';
+import type { BikeZone } from '@bikefit/shared';
 import { BikeDiagramDemo } from './pages/BikeDiagramDemo';
+import { FitTriage } from './pages/FitTriage';
 
 export const DEMO_HASH = '#/demo/bike-diagram';
 
@@ -14,6 +15,34 @@ function useHash() {
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
   return hash;
+}
+
+const TABS = [{ id: 'fit-triage', label: 'Fit Triage' }] as const;
+type TabId = (typeof TABS)[number]['id'];
+
+/** Tabs share one diagram selection so sibling views (WO-4) stay in sync. */
+function TabShell() {
+  const [tab, setTab] = useState<TabId>('fit-triage');
+  const [selectedZone, setSelectedZone] = useState<BikeZone | null>(null);
+  return (
+    <>
+      <div role="tablist" className="mb-4 flex gap-2 border-b border-slate-800">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            type="button"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`px-3 py-2 text-sm font-medium ${tab === t.id ? 'border-b-2 border-emerald-400 text-emerald-400' : 'text-slate-400'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel">{tab === 'fit-triage' && <FitTriage selectedZone={selectedZone} onSelectZone={setSelectedZone} />}</div>
+    </>
+  );
 }
 
 export function App() {
@@ -29,17 +58,7 @@ export function App() {
         <a className="text-sky-400 underline" href={DEMO_HASH}>Bike diagram demo</a>
       </nav>
       <div className="mt-6">
-        {hash === DEMO_HASH ? (
-          <BikeDiagramDemo />
-        ) : (
-          <ul className="flex flex-wrap gap-2">
-            {ZoneSchema.options.map((zone) => (
-              <li key={zone} className="rounded border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-sm text-emerald-400">
-                {zone}
-              </li>
-            ))}
-          </ul>
-        )}
+        {hash === DEMO_HASH ? <BikeDiagramDemo /> : <TabShell />}
       </div>
     </main>
   );
