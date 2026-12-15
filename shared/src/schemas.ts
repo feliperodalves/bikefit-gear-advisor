@@ -3,6 +3,8 @@ import { z } from 'zod';
 // ---------- Enums (docs/product-and-architecture-spec.md) ----------
 export const ZoneSchema = z.enum(['saddle', 'cockpit', 'drivetrain', 'wheels_brakes']);
 export type Zone = z.infer<typeof ZoneSchema>;
+/** UI-facing alias for {@link Zone}: one of the 4 clickable bike zones. */
+export type BikeZone = Zone;
 
 export const HealthStateSchema = z.enum(['healthy', 'warning', 'critical']);
 export type HealthState = z.infer<typeof HealthStateSchema>;
