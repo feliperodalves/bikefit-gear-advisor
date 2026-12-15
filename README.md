@@ -56,9 +56,37 @@ npm install
 # Run unit tests (wear multipliers, Zod schemas & calculators)
 npm test
 
-# Start development server
+# Start development server (Express API on :3001 + Vite client on :5173, /api proxied)
 npm run dev
+
+# Type-check all workspaces
+npm run typecheck
 ```
+
+### Workspaces
+
+- `shared/` — domain rules transcribed from `docs/biomechanics-and-maintenance-rules.md` (`rules.ts`), Zod contracts (`schemas.ts`), wear calculator (`wear.ts`), tire-pressure calculator (`tirePressure.ts`). Imported by client and server.
+- `server/` — Express API (`POST /api/diagnose-fit`, `POST /api/pre-race-checklist`). Invalid input returns HTTP 400 with the Zod `issues`.
+- `client/` — React + Vite + Tailwind app shell.
+
+### Environment variables (all optional)
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `LLM_API_KEY` | — | Enables the AI diagnostic path. Without it, the deterministic engine answers. |
+| `LLM_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible `/chat/completions` endpoint. |
+| `LLM_MODEL` | `gpt-4o-mini` | Model name sent to that endpoint. |
+| `PORT` | `3001` | API port (also used by the Vite proxy). |
+
+### Diagnostic fallback behaviour
+
+`POST /api/diagnose-fit` asks the LLM for structured JSON grounded in the matching matrix row only when `LLM_API_KEY` is set. The reply is parsed with Zod and then passed through a deterministic guard: every adjustment is clamped to its single-step bounds (±5 mm saddle height/setback/cleat, ±10 mm stem height/length, saddle tilt 0° to −1.5°, bar rotation ±3°, front pressure 0 to −0.7 bar, shoe closure ±2 clicks), the 2–3 rides × 30–60 km protocol is forced, and `redFlag` is forced on (with the doc's escalation text) whenever the rider reports a red-flag symptom. If there is no key, the call fails, the JSON is malformed or schema-invalid, or a unit contradicts the rules, the deterministic rules engine answers instead. Every response carries `source: 'ai' | 'deterministic'`. The pre-race checklist is always deterministic.
+
+### Wear and tire-pressure rules
+
+- Effective km = distance × multiplier. Hilly 1.2x (chain, cassette, chainrings, brake pads); wet 1.5x (chain, cassette, brake pads, bearings). Hilly + wet takes the **max** per component, never the product.
+- Readiness: brake pads (safety blocker) and chain (drivetrain) pass only while effective km < 85% of the critical threshold.
+- Tire pressure (the rules doc lists inputs, not a formula): `bar = 3.75 × systemWeightKg × split / tireWidthMm` with a 45/55 front/rear split, −0.2 bar tubeless, −0.3 bar wet, clamped to 3.5–7.5 bar and rounded to 0.05 bar. `psi = bar × 14.5038`, display only. 75 kg on 28 mm clinchers in the dry gives 4.5 / 5.5 bar.
 
 ---
 
