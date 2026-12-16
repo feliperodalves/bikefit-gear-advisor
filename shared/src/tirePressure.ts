@@ -1,5 +1,5 @@
 import { barToPsi } from './rules';
-import type { TireWidth } from './schemas';
+import type { BikeType, MtbTireWidth, TireWidth } from './schemas';
 
 /*
  * Tire pressure formula (architect decision: the rules doc lists the inputs, not a formula).
@@ -21,7 +21,7 @@ export const PRESSURE_MAX_BAR = 7.5;
 
 export interface TirePressureInput {
   systemWeightKg: number;
-  tireWidthMm: TireWidth;
+  tireWidthMm: TireWidth | MtbTireWidth;
   tireSetup: 'clincher' | 'tubeless';
   weather: 'dry' | 'wet';
 }
@@ -31,14 +31,34 @@ export interface Pressure {
   psi: number;
 }
 
-export function computeTirePressure(input: TirePressureInput): { front: Pressure; rear: Pressure } {
+/** Trail curve (2.2"–2.5" tires): same formula, MTB constants. 85 kg / 61 mm tubeless dry ≈ 1.45 / 1.95 bar. */
+export const MTB_PRESSURE = {
+  split: { front: 0.43, rear: 0.57 },
+  k: 2.65,
+  tubeless: -0.15,
+  wet: -0.1,
+  min: 1.2,
+  max: 2.4,
+} as const;
+
+const ROAD_PRESSURE = {
+  split: LOAD_SPLIT,
+  k: PRESSURE_K,
+  tubeless: TUBELESS_OFFSET_BAR,
+  wet: WET_OFFSET_BAR,
+  min: PRESSURE_MIN_BAR,
+  max: PRESSURE_MAX_BAR,
+};
+
+export function computeTirePressure(input: TirePressureInput, bikeType: BikeType = 'road'): { front: Pressure; rear: Pressure } {
+  const p = bikeType === 'mtb' ? MTB_PRESSURE : ROAD_PRESSURE;
   const wheel = (split: number): Pressure => {
-    let bar = (PRESSURE_K * input.systemWeightKg * split) / input.tireWidthMm;
-    if (input.tireSetup === 'tubeless') bar += TUBELESS_OFFSET_BAR;
-    if (input.weather === 'wet') bar += WET_OFFSET_BAR;
-    bar = Math.min(PRESSURE_MAX_BAR, Math.max(PRESSURE_MIN_BAR, bar));
+    let bar = (p.k * input.systemWeightKg * split) / input.tireWidthMm;
+    if (input.tireSetup === 'tubeless') bar += p.tubeless;
+    if (input.weather === 'wet') bar += p.wet;
+    bar = Math.min(p.max, Math.max(p.min, bar));
     bar = Math.round(bar * 20) / 20;
     return { bar, psi: barToPsi(bar) };
   };
-  return { front: wheel(LOAD_SPLIT.front), rear: wheel(LOAD_SPLIT.rear) };
+  return { front: wheel(p.split.front), rear: wheel(p.split.rear) };
 }

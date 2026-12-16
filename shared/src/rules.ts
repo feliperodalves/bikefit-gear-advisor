@@ -3,7 +3,7 @@
  * (context repo) and docs/product-and-architecture-spec.md.
  * Every value below must be traceable to one of those docs; section refs in comments.
  */
-import type { Adjustment, AdjustmentParameter, DiscomfortArea, Zone } from './schemas';
+import type { Adjustment, AdjustmentParameter, BikeType, DiscomfortArea, Zone } from './schemas';
 
 // ---------- Units ----------
 /** psi is display-only; bar is stored. */
@@ -136,6 +136,117 @@ export const FIT_MATRIX: Record<DiscomfortArea, FitMatrixRow> = {
     escalation: "Burning pain persisting off the bike (Morton's neuroma risk).",
   },
 };
+
+// ---------- Rules §4: MTB test protocol & symptom-to-adjustment matrix ----------
+export const MTB_TEST_PROTOCOL = {
+  ridesMin: 2,
+  ridesMax: 3,
+  rideKmMin: 15,
+  rideKmMax: 30,
+  oneVariableAtATime: true,
+  instructions:
+    'Apply one adjustment at a time and test over 2–3 trail rides of 15–30 km before changing anything else.',
+} as const;
+
+export const MTB_FIT_MATRIX: Record<DiscomfortArea, FitMatrixRow> = {
+  lower_back: {
+    onset: 'Gradual on long seated climbs or technical climbing',
+    hypotheses: [
+      { text: 'Cockpit too low/long for the trail position', zone: 'cockpit' },
+      { text: 'Saddle too high causing pelvic rocking on climbs', zone: 'saddle' },
+      { text: 'Saddle nose tilted down on steep climbs', zone: 'saddle' },
+    ],
+    adjustments: [
+      { parameter: 'stem_height', zone: 'cockpit', target: 5, min: 5, max: 10, unit: 'mm', direction: 'raise', rationale: 'Raise stem/riser bar stack by 5–10 mm.' },
+      { parameter: 'saddle_height', zone: 'saddle', target: -3, min: -5, max: -3, unit: 'mm', direction: 'lower', rationale: 'Lower saddle height by 3–5 mm.' },
+      { parameter: 'saddle_tilt', zone: 'saddle', target: -1.5, min: -1.5, max: 0, unit: 'deg', direction: 'level', rationale: 'Level saddle nose to 0° to -1.5°.' },
+    ],
+    escalation:
+      'Sharp radiating pain, numbness in legs/glutes, or pain persisting off the bike → recommend professional bike fitter or sports physician.',
+  },
+  neck: {
+    onset: 'After long descents or extended technical sections',
+    hypotheses: [
+      { text: 'Handlebar too low for descending posture', zone: 'cockpit' },
+      { text: 'Excessive reach to the grips', zone: 'cockpit' },
+    ],
+    adjustments: [
+      { parameter: 'stem_height', zone: 'cockpit', target: 5, min: 5, max: 10, unit: 'mm', direction: 'raise', rationale: 'Raise stem/riser stack by 5–10 mm.' },
+      { parameter: 'stem_length', zone: 'cockpit', target: -5, min: -10, max: -5, unit: 'mm', direction: 'shorten', rationale: 'Shorten stem by 5–10 mm.' },
+    ],
+    escalation: 'Tingling/numbness radiating down arms or fingers → immediate medical evaluation.',
+  },
+  hands: {
+    onset: 'Within 30–60 min on rough descents or rooty trails',
+    hypotheses: [
+      { text: 'Front tire pressure too high transmitting trail chatter', zone: 'wheels_brakes' },
+      { text: 'Handlebar/brake levers rotated so wrists are bent', zone: 'cockpit' },
+      { text: 'Overly long reach loading the hands', zone: 'cockpit' },
+    ],
+    adjustments: [
+      { parameter: 'front_tire_pressure', zone: 'wheels_brakes', target: -0.1, min: -0.2, max: -0.1, unit: 'bar', direction: 'decrease', rationale: 'Lower front tire pressure by 0.10–0.20 bar.' },
+      { parameter: 'handlebar_rotation', zone: 'cockpit', target: 2, min: 2, max: 3, unit: 'deg', direction: 'rotate_up', rationale: 'Rotate handlebar/brake levers 2–3° so wrists stay neutral.' },
+      { parameter: 'stem_length', zone: 'cockpit', target: -5, min: -10, max: -5, unit: 'mm', direction: 'shorten', rationale: 'Shorten stem by 5–10 mm.' },
+    ],
+    escalation: 'Persistent finger numbness after ride ends → stop riding until evaluated.',
+  },
+  anterior_knee: {
+    onset: 'During steep seated or technical climbs',
+    hypotheses: [
+      { text: 'Saddle too low', zone: 'saddle' },
+      { text: 'Saddle too far forward', zone: 'saddle' },
+      { text: 'Cleats positioned too far forward', zone: 'drivetrain' },
+    ],
+    adjustments: [
+      { parameter: 'saddle_height', zone: 'saddle', target: 3, min: 3, max: 5, unit: 'mm', direction: 'raise', rationale: 'Raise saddle height by 3–5 mm.' },
+      { parameter: 'saddle_setback', zone: 'saddle', target: 3, min: 3, max: 5, unit: 'mm', direction: 'rearward', rationale: 'Move saddle rearward by 3–5 mm.' },
+      { parameter: 'cleat_position', zone: 'drivetrain', target: 3, min: 3, max: 5, unit: 'mm', direction: 'rearward', rationale: 'Shift cleats rearward by 3–5 mm.' },
+    ],
+    escalation: 'Acute joint swelling, clicking with sharp pain, or pain on stairs.',
+  },
+  posterior_knee: {
+    onset: 'Later in rides or on long seated climbs',
+    hypotheses: [
+      { text: 'Saddle too high', zone: 'saddle' },
+      { text: 'Saddle setback too far back', zone: 'saddle' },
+    ],
+    adjustments: [
+      { parameter: 'saddle_height', zone: 'saddle', target: -3, min: -5, max: -3, unit: 'mm', direction: 'lower', rationale: 'Lower saddle height by 3–5 mm.' },
+      { parameter: 'saddle_setback', zone: 'saddle', target: -3, min: -5, max: -3, unit: 'mm', direction: 'forward', rationale: 'Move saddle forward by 3–5 mm.' },
+    ],
+    escalation: 'Sharp tendon pain behind the knee.',
+  },
+  feet: {
+    onset: 'During long descents standing on the pedals',
+    hypotheses: [
+      { text: 'Cleats too far forward (pressure on metatarsal heads)', zone: 'drivetrain' },
+      { text: 'Over-tightened shoe closure', zone: 'drivetrain' },
+    ],
+    adjustments: [
+      { parameter: 'cleat_position', zone: 'drivetrain', target: 3, min: 3, max: 5, unit: 'mm', direction: 'rearward', rationale: 'Move cleats rearward by 3–5 mm.' },
+      { parameter: 'shoe_closure', zone: 'drivetrain', target: -1, min: -2, max: -1, unit: 'clicks', direction: 'loosen', rationale: 'Loosen forefoot closure by 1–2 clicks.' },
+    ],
+    escalation: "Burning pain persisting off the bike (Morton's neuroma risk).",
+  },
+};
+
+export const getFitMatrix = (bikeType: BikeType): Record<DiscomfortArea, FitMatrixRow> =>
+  bikeType === 'mtb' ? MTB_FIT_MATRIX : FIT_MATRIX;
+
+const COMPONENT_LABELS: Record<WearComponent, string> = {
+  chain: 'Chain',
+  cassette: 'Cassette',
+  chainrings: 'Chainrings',
+  tire_front: 'Front tire',
+  tire_rear: 'Rear tire',
+  brake_pads: 'Brake pads',
+  bearings: 'Bearings',
+  cables: 'Cables',
+  bar_tape: 'Bar tape',
+};
+
+export const getComponentLabel = (id: WearComponent, bikeType: BikeType): string =>
+  id === 'bar_tape' && bikeType === 'mtb' ? 'Handlebar grips' : COMPONENT_LABELS[id];
 
 // ---------- Rules §2: condition multipliers ----------
 export const WEAR_COMPONENTS = [
