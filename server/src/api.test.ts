@@ -149,3 +149,43 @@ describe('POST /api/pre-race-checklist', () => {
     expect(res.body.issues.length).toBeGreaterThan(0);
   });
 });
+
+describe('MTB bikeType', () => {
+  it('mtb hands / descending returns MTB hypotheses, bounded adjustments and the trail protocol', async () => {
+    const res = await request(createApp()).post('/api/diagnose-fit').send({ bikeType: 'mtb', area: 'hands', onsetMinutes: 45, position: 'descending' });
+    expect(res.status).toBe(200);
+    const body = DiagnoseFitResponseSchema.parse(res.body);
+    expectBounded(body);
+    const tire = body.adjustments.find((a) => a.parameter === 'front_tire_pressure');
+    expect(tire).toMatchObject({ min: -0.2, max: -0.1, unit: 'bar' });
+    expect(body.hypotheses[0].text).toMatch(/trail/i);
+    expect(body.testProtocol).toMatchObject({ rideKmMin: 15, rideKmMax: 30, oneVariableAtATime: true });
+  });
+
+  it('rejects mtb with a road position', async () => {
+    const res = await request(createApp()).post('/api/diagnose-fit').send({ bikeType: 'mtb', area: 'hands', onsetMinutes: 45, position: 'hoods' });
+    expect(res.status).toBe(400);
+  });
+
+  const preRace = {
+    components: { chain: 100, cassette: 100, chainrings: 100, tire_front: 100, tire_rear: 100, brake_pads: 100, cables: 100, bar_tape: 100 },
+    systemWeightKg: 85,
+    tireSetup: 'tubeless',
+    event: { distanceKm: 40, elevationGainM: 1200, expectedWeather: 'dry' },
+  };
+
+  it('rejects road with a 61 mm tire and mtb with a 28 mm tire', async () => {
+    for (const body of [{ ...preRace, bikeType: 'road', tireWidthMm: 61 }, { ...preRace, bikeType: 'mtb', tireWidthMm: 28 }]) {
+      const res = await request(createApp()).post('/api/pre-race-checklist').send(body);
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it('mtb pre-race uses the trail pressure curve', async () => {
+    const res = await request(createApp()).post('/api/pre-race-checklist').send({ ...preRace, bikeType: 'mtb', tireWidthMm: 61 });
+    expect(res.status).toBe(200);
+    const body = PreRaceResponseSchema.parse(res.body);
+    expect(body.tirePressure.front.bar).toBeCloseTo(1.45, 2);
+    expect(body.tirePressure.rear.bar).toBeCloseTo(1.95, 2);
+  });
+});

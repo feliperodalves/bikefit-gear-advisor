@@ -67,7 +67,7 @@ export function preRaceChecklist(input: PreRaceRequest): PreRaceResponse {
     tireWidthMm: input.tireWidthMm,
     tireSetup: input.tireSetup,
     weather: input.event.expectedWeather,
-  });
+  }, input.bikeType);
   const setupTasks: ChecklistTask[] = [
     check(
       'tire_pressure',

@@ -12,12 +12,28 @@ export type HealthState = z.infer<typeof HealthStateSchema>;
 export const DiscomfortAreaSchema = z.enum(['lower_back', 'neck', 'hands', 'anterior_knee', 'posterior_knee', 'feet']);
 export type DiscomfortArea = z.infer<typeof DiscomfortAreaSchema>;
 
-export const RidingPositionSchema = z.enum(['hoods', 'drops', 'climbing']);
+export const BikeTypeSchema = z.enum(['road', 'mtb']);
+export type BikeType = z.infer<typeof BikeTypeSchema>;
+
+export const RoadRidingPositionSchema = z.enum(['hoods', 'drops', 'climbing']);
+export const MtbRidingPositionSchema = z.enum(['seated', 'technical_climb', 'descending']);
+/** Road positions (Milestone 1 name, used by the UI). */
+export const RidingPositionSchema = RoadRidingPositionSchema;
 export const RedFlagSymptomSchema = z.enum(['numbness', 'tingling', 'radiating_pain', 'acute_joint_pain', 'swelling', 'pain_off_bike']);
 
 export const TerrainSchema = z.enum(['flat', 'hilly']);
 export const WeatherSchema = z.enum(['dry', 'wet']);
-export const TireWidthSchema = z.union([z.literal(25), z.literal(28), z.literal(30), z.literal(32)]);
+export const RoadTireWidthSchema = z.union([z.literal(25), z.literal(28), z.literal(30), z.literal(32)]);
+export const MtbTireWidthSchema = z.union([z.literal(56), z.literal(58), z.literal(61), z.literal(64)]);
+export const MTB_TIRE_WIDTH_LABELS: Record<MtbTireWidth, string> = {
+  56: '2.2" (56 mm)',
+  58: '2.3" (58 mm)',
+  61: '2.4" (61 mm)',
+  64: '2.5" (64 mm)',
+};
+export type MtbTireWidth = z.infer<typeof MtbTireWidthSchema>;
+/** Road widths (Milestone 1 name, used by the UI). */
+export const TireWidthSchema = RoadTireWidthSchema;
 export type TireWidth = z.infer<typeof TireWidthSchema>;
 export const TireSetupSchema = z.enum(['clincher', 'tubeless']);
 
@@ -56,9 +72,10 @@ export type Adjustment = z.infer<typeof AdjustmentSchema>;
 // ---------- POST /api/diagnose-fit ----------
 export const DiagnoseFitRequestSchema = z
   .object({
+    bikeType: BikeTypeSchema.default('road'),
     area: DiscomfortAreaSchema,
     onsetMinutes: z.number().int().nonnegative(),
-    position: RidingPositionSchema,
+    position: z.enum([...RoadRidingPositionSchema.options, ...MtbRidingPositionSchema.options]),
     redFlags: z.array(RedFlagSymptomSchema).default([]),
     measurements: z
       .object({
@@ -72,15 +89,20 @@ export const DiagnoseFitRequestSchema = z
       .strict()
       .optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((v, ctx) => {
+    const positions = v.bikeType === 'mtb' ? MtbRidingPositionSchema : RoadRidingPositionSchema;
+    if (!positions.safeParse(v.position).success)
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['position'], message: `position must be one of ${positions.options.join(', ')} for bikeType ${v.bikeType}` });
+  });
 export type DiagnoseFitRequest = z.infer<typeof DiagnoseFitRequestSchema>;
 
 export const TestProtocolSchema = z
   .object({
     ridesMin: z.literal(2),
     ridesMax: z.literal(3),
-    rideKmMin: z.literal(30),
-    rideKmMax: z.literal(60),
+    rideKmMin: z.union([z.literal(30), z.literal(15)]),
+    rideKmMax: z.union([z.literal(60), z.literal(30)]),
     oneVariableAtATime: z.literal(true),
     instructions: z.string().min(1),
   })
@@ -109,6 +131,7 @@ const km = z.number().nonnegative();
 
 export const PreRaceRequestSchema = z
   .object({
+    bikeType: BikeTypeSchema.default('road'),
     /** Effective km per component (already condition-weighted). */
     components: z
       .object({
@@ -123,7 +146,7 @@ export const PreRaceRequestSchema = z
       })
       .strict(),
     systemWeightKg: z.number().positive().max(250),
-    tireWidthMm: TireWidthSchema,
+    tireWidthMm: z.union([RoadTireWidthSchema, MtbTireWidthSchema]),
     tireSetup: TireSetupSchema,
     event: z
       .object({
@@ -133,7 +156,12 @@ export const PreRaceRequestSchema = z
       })
       .strict(),
   })
-  .strict();
+  .strict()
+  .superRefine((v, ctx) => {
+    const widths = v.bikeType === 'mtb' ? MtbTireWidthSchema : RoadTireWidthSchema;
+    if (!widths.safeParse(v.tireWidthMm).success)
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['tireWidthMm'], message: `tireWidthMm ${v.tireWidthMm} is not valid for bikeType ${v.bikeType}` });
+  });
 export type PreRaceRequest = z.infer<typeof PreRaceRequestSchema>;
 
 export const PressureSchema = z.object({ bar: z.number(), psi: z.number() }).strict();

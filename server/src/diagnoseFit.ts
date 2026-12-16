@@ -1,9 +1,10 @@
 import {
   DiagnoseFitResponseSchema,
-  FIT_MATRIX,
   FitDiagnosisBodySchema,
+  MTB_TEST_PROTOCOL,
   PARAMETER_RULES,
   TEST_PROTOCOL,
+  getFitMatrix,
   type Adjustment,
   type DiagnoseFitRequest,
   type DiagnoseFitResponse,
@@ -13,16 +14,17 @@ import {
 import type { LlmClient } from './llm';
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const protocolFor = (input: DiagnoseFitRequest) => ({ ...(input.bikeType === 'mtb' ? MTB_TEST_PROTOCOL : TEST_PROTOCOL) });
 
 /** Rules-engine answer straight from the doc's matrix row. */
 export function deterministicDiagnosis(input: DiagnoseFitRequest): FitDiagnosisBody {
-  const row = FIT_MATRIX[input.area];
+  const row = getFitMatrix(input.bikeType)[input.area];
   const redFlag = input.redFlags.length > 0;
   return {
     hypotheses: row.hypotheses.map((h, i) => ({ rank: i + 1, ...h })),
     adjustments: row.adjustments,
     affectedZones: [...new Set<Zone>(row.adjustments.map((a) => a.zone))],
-    testProtocol: { ...TEST_PROTOCOL },
+    testProtocol: protocolFor(input),
     redFlag,
     escalation: redFlag ? row.escalation : null,
   };
@@ -50,9 +52,9 @@ export function guardDiagnosis(body: FitDiagnosisBody, input: DiagnoseFitRequest
     hypotheses: body.hypotheses,
     adjustments,
     affectedZones: [...new Set<Zone>([...body.affectedZones, ...adjustments.map((a) => a.zone)])],
-    testProtocol: { ...TEST_PROTOCOL },
+    testProtocol: protocolFor(input),
     redFlag,
-    escalation: redFlag ? FIT_MATRIX[input.area].escalation : null,
+    escalation: redFlag ? getFitMatrix(input.bikeType)[input.area].escalation : null,
   };
 }
 
@@ -68,7 +70,7 @@ export async function diagnoseFit(input: DiagnoseFitRequest, llm?: LlmClient): P
     try {
       const raw = await llm(
         SYSTEM_PROMPT,
-        JSON.stringify({ rider: input, rules: FIT_MATRIX[input.area] }),
+        JSON.stringify({ rider: input, rules: getFitMatrix(input.bikeType)[input.area], testProtocol: protocolFor(input) }),
       );
       const parsed = FitDiagnosisBodySchema.parse(JSON.parse(raw));
       return DiagnoseFitResponseSchema.parse({ ...guardDiagnosis(parsed, input), source: 'ai' });

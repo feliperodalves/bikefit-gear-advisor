@@ -7,6 +7,8 @@ import {
   componentState,
   computeEffectiveKm,
   computeTirePressure,
+  getComponentLabel,
+  getFitMatrix,
   type ThresholdComponent,
 } from './index';
 
@@ -111,5 +113,36 @@ describe('computeTirePressure', () => {
   it('clamps to 3.5–7.5 bar', () => {
     expect(computeTirePressure({ ...baseline, systemWeightKg: 200, tireWidthMm: 25 }).rear.bar).toBe(7.5);
     expect(computeTirePressure({ ...baseline, systemWeightKg: 40, tireWidthMm: 32, weather: 'wet' }).front.bar).toBe(3.5);
+  });
+});
+
+describe('MTB domain', () => {
+  const mtb = { systemWeightKg: 85, tireWidthMm: 61, tireSetup: 'tubeless', weather: 'dry' } as const;
+
+  it('85 kg / 61 mm tubeless dry: front < rear, within 1.20�2.40 bar', () => {
+    const p = computeTirePressure(mtb, 'mtb');
+    expect(p.front.bar).toBeCloseTo(1.45, 2);
+    expect(p.rear.bar).toBeCloseTo(1.95, 2);
+    expect(p.front.bar).toBeLessThan(p.rear.bar);
+    for (const w of [p.front, p.rear]) {
+      expect(w.bar).toBeGreaterThanOrEqual(1.2);
+      expect(w.bar).toBeLessThanOrEqual(2.4);
+      expect(w.psi).toBeCloseTo(w.bar * PSI_PER_BAR, 6);
+    }
+  });
+
+  it('wet or wider (64 mm) lowers pressures', () => {
+    const base = computeTirePressure(mtb, 'mtb');
+    for (const p of [computeTirePressure({ ...mtb, weather: 'wet' }, 'mtb'), computeTirePressure({ ...mtb, tireWidthMm: 64 }, 'mtb')]) {
+      expect(p.front.bar).toBeLessThan(base.front.bar);
+      expect(p.rear.bar).toBeLessThan(base.rear.bar);
+    }
+  });
+
+  it('MTB fit matrix adjustments are schema-valid and labels follow bike type', () => {
+    for (const row of Object.values(getFitMatrix('mtb'))) for (const a of row.adjustments) AdjustmentSchema.parse(a);
+    expect(getFitMatrix('road')).toBe(FIT_MATRIX);
+    expect(getComponentLabel('bar_tape', 'mtb')).toBe('Handlebar grips');
+    expect(getComponentLabel('bar_tape', 'road')).toBe('Bar tape');
   });
 });
