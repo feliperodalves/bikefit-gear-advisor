@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PreRaceRequestSchema, computeTirePressure, type BikeZone, type ChecklistTask, type PreRaceResponse } from '@bikefit/shared';
 import { App } from '../App';
+import { EMPTY_FLEET, FLEET_STORAGE_KEY, FleetProvider, addBike } from '../state/fleetStore';
 import { GearTracker, SEED, STORAGE_KEY, totalEffectiveKm, type GearState } from './GearTracker';
 
 const delta = (rides: GearState['rides']) => {
@@ -194,7 +195,9 @@ describe('GearTracker', () => {
 describe('App shell', () => {
   it('exposes Fit Triage and Gear tabs sharing zone selection', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    localStorage.setItem(FLEET_STORAGE_KEY, JSON.stringify(addBike(EMPTY_FLEET, { name: 'Tarmac', description: '', bikeType: 'road' })));
+    window.location.hash = '#/bike/x';
+    render(<FleetProvider><App /></FleetProvider>);
     await user.click(screen.getByRole('tab', { name: 'Gear' }));
     await user.click(hotspot('cockpit'));
     await user.click(screen.getByRole('tab', { name: 'Fit Triage' }));

@@ -50,7 +50,7 @@ describe('FitTriage form state', () => {
     await fill('', '-5', 'hoods');
     expect(screen.getByLabelText(/^Discomfort area/)).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText(/^Onset \(minutes into ride\)/)).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByText(/greater than or equal to 0/)).toBeInTheDocument();
+    expect(screen.getByText(/expected number to be >=0/)).toBeInTheDocument();
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
