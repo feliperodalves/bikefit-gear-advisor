@@ -148,7 +148,7 @@ export function GearTracker({ selectedZone, onSelectZone }: GearTrackerProps) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="min-w-0 space-y-4">
-        <form onSubmit={logRide} aria-label="Log ride" className="grid grid-cols-2 gap-3 rounded-xl bg-slate-900 p-4 text-sm sm:grid-cols-4">
+        <form onSubmit={logRide} aria-label="Log ride" className="grid grid-cols-2 gap-3 rounded-xl bg-slate-900 p-4 text-sm sm:grid-cols-3">
           <label className="block">
             Distance (km)
             <input type="number" min="0" step="any" className={field} value={ride.distanceKm} onChange={(e) => setRide({ ...ride, distanceKm: e.target.value })} />
@@ -167,11 +167,22 @@ export function GearTracker({ selectedZone, onSelectZone }: GearTrackerProps) {
               <option value="wet">Wet</option>
             </select>
           </label>
-          <div className="flex items-end gap-2">
-            <button type="submit" className="rounded-md bg-emerald-500 px-3 py-2 font-semibold text-emerald-950">Log ride</button>
-            <button type="button" onClick={() => setGear(SEED)} className="rounded-md border border-slate-600 px-3 py-2">Reset to sample bike</button>
+          <div className="col-span-full flex flex-wrap items-center gap-2">
+            <button type="submit" className="whitespace-nowrap rounded-md bg-emerald-500 px-3 py-2 font-semibold text-emerald-950">Log ride</button>
+            <button
+              type="button"
+              onClick={() => {
+                setGear(SEED);
+                setStatus({ kind: 'idle' });
+              }}
+              className="whitespace-nowrap rounded-md border border-slate-600 px-3 py-2"
+            >
+              Reset to sample bike
+            </button>
+            <p className="text-slate-400">
+              {gear.rides.length} {gear.rides.length === 1 ? 'ride' : 'rides'} logged · {gear.rides.reduce((s, r) => s + r.distanceKm, 0)} km
+            </p>
           </div>
-          <p className="col-span-full text-slate-400">{gear.rides.length} rides logged · {gear.rides.reduce((s, r) => s + r.distanceKm, 0)} km</p>
         </form>
 
         <ul aria-label="Components" className="space-y-3">
@@ -246,9 +257,25 @@ export function GearTracker({ selectedZone, onSelectZone }: GearTrackerProps) {
               ))}
             </select>
           </label>
-          <p className="self-end text-slate-400">
-            {gear.systemWeightKg} kg system · {gear.tireSetup}
-          </p>
+          <label className="block">
+            System weight (kg)
+            <input
+              type="number"
+              min="1"
+              max="250"
+              step="any"
+              className={field}
+              value={gear.systemWeightKg}
+              onChange={(e) => setGear({ ...gear, systemWeightKg: Number(e.target.value) })}
+            />
+          </label>
+          <label className="block">
+            Tire setup
+            <select className={field} value={gear.tireSetup} onChange={(e) => setGear({ ...gear, tireSetup: e.target.value as GearState['tireSetup'] })}>
+              <option value="tubeless">Tubeless</option>
+              <option value="clincher">Clincher</option>
+            </select>
+          </label>
           <div className="flex items-end">
             <button type="submit" disabled={status.kind === 'loading'} className="rounded-md bg-emerald-500 px-3 py-2 font-semibold text-emerald-950 disabled:opacity-50">
               {status.kind === 'loading' ? 'Generating…' : 'Generate checklist'}
@@ -279,7 +306,14 @@ export function GearTracker({ selectedZone, onSelectZone }: GearTrackerProps) {
             </section>
           </section>
         )}
-        {selectedZone && <p className="text-xs text-slate-400">Showing {ZONE_NAMES[selectedZone]} components. Click the zone again to show all.</p>}
+        {selectedZone && (
+          <p className="text-xs text-slate-400">
+            Showing {ZONE_NAMES[selectedZone]} components.{' '}
+            <button type="button" onClick={() => onSelectZone(null)} className="text-amber-400 underline">
+              Show all
+            </button>
+          </p>
+        )}
       </div>
     </div>
   );
