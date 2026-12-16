@@ -4,6 +4,7 @@ import type { BikeZone } from '@bikefit/shared';
 import { BikeDiagramDemo } from './pages/BikeDiagramDemo';
 import { FitTriage } from './pages/FitTriage';
 import { GearTracker } from './pages/GearTracker';
+import { ThemeToggle } from './components/ThemeToggle';
 
 export const DEMO_HASH = '#/demo/bike-diagram';
 
@@ -59,6 +60,9 @@ export function App() {
       <header className="flex items-center gap-3">
         <Bike aria-hidden="true" className="h-8 w-8 shrink-0 text-emerald-400" />
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">BikeFit &amp; Gear Maintenance Advisor</h1>
+        <div className="ml-auto">
+          <ThemeToggle />
+        </div>
       </header>
       <nav className="mt-4 flex gap-4 text-sm">
         <a className="text-sky-400 underline" href="#/">Home</a>
