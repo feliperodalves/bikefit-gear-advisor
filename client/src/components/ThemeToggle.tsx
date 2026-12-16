@@ -1,8 +1,10 @@
 import { Moon, Sun } from 'lucide-react';
-import { useTheme } from '../state/theme';
+import { useTheme, type Theme } from '../state/theme';
 
-export function ThemeToggle() {
-  const [theme, toggle] = useTheme();
+/** Pass `state` when the parent also needs the theme (e.g. the 3D stage). */
+export function ThemeToggle({ state }: { state?: [Theme, () => void] }) {
+  const own = useTheme();
+  const [theme, toggle] = state ?? own;
   const next = theme === 'dark' ? 'light' : 'dark';
   return (
     <button
