@@ -119,7 +119,7 @@ describe('GearTracker', () => {
     await logRide(user, '200');
     unmount();
     render(<Harness />);
-    expect(screen.getByText(/1 rides logged · 200 km/)).toBeInTheDocument();
+    expect(screen.getByText(/1 ride logged · 200 km/)).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).rides).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Reset to sample bike' }));
     expect(screen.getByText(/0 rides logged/)).toBeInTheDocument();
@@ -152,6 +152,42 @@ describe('GearTracker', () => {
       expect(at32[i][0]).toBeLessThan(at25[i][0]);
       expect(at32[i][1]).toBeLessThan(at25[i][1]);
     }
+  });
+
+  it('weight and tire setup are editable, raise pressures, and Reset clears them and the checklist', async () => {
+    const fetchFn = mockChecklist();
+    const user = userEvent.setup();
+    render(<Harness />);
+    const read = () => ['front', 'rear'].map((p) => Number(screen.getByTestId(`pressure-${p}`).textContent!.match(/([\d.]+) bar/)![1]));
+    await user.click(screen.getByRole('button', { name: 'Generate checklist' }));
+    await screen.findByRole('region', { name: 'Checklist result' });
+    const base = read();
+
+    await user.clear(screen.getByLabelText('System weight (kg)'));
+    await user.type(screen.getByLabelText('System weight (kg)'), '90');
+    await user.selectOptions(screen.getByLabelText('Tire setup'), 'clincher');
+    await user.click(screen.getByRole('button', { name: 'Generate checklist' }));
+    await screen.findByRole('button', { name: 'Generate checklist' });
+    const sent = JSON.parse(fetchFn.mock.calls[1][1].body as string);
+    expect(sent).toMatchObject({ systemWeightKg: 90, tireSetup: 'clincher' });
+    const heavier = read();
+    for (const i of [0, 1]) expect(heavier[i]).toBeGreaterThan(base[i]);
+
+    await user.click(screen.getByRole('button', { name: 'Reset to sample bike' }));
+    expect(screen.queryByRole('region', { name: 'Checklist result' })).toBeNull();
+    expect(screen.getByLabelText('System weight (kg)')).toHaveValue(75);
+    expect(screen.getByLabelText('Tire setup')).toHaveValue('tubeless');
+    expect(screen.getByLabelText('Tire width (mm)')).toHaveValue('28');
+    expect(screen.getByText(/0 rides logged/)).toBeInTheDocument();
+  });
+
+  it('Show all clears an active zone filter', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(hotspot('drivetrain'));
+    await user.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(within(screen.getByRole('list', { name: 'Components' })).getAllByRole('button')).toHaveLength(8);
+    expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull();
   });
 });
 

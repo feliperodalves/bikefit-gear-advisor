@@ -266,10 +266,15 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
                 </li>
               ))}
             </ul>
+            {filterZone && (
+              <button type="button" onClick={() => onSelectZone(null)} className="text-sm text-amber-400 underline">
+                Show all
+              </button>
+            )}
             <p className="rounded-lg border border-emerald-700 p-3 text-sm">
               <span className="font-semibold text-emerald-400">Test-ride protocol: </span>
               Change one variable at a time; test over {result.testProtocol.ridesMin}–{result.testProtocol.ridesMax} rides of{' '}
-              {result.testProtocol.rideKmMin}–{result.testProtocol.rideKmMax} km. {result.testProtocol.instructions}
+              {result.testProtocol.rideKmMin}–{result.testProtocol.rideKmMax} km before changing anything else.
             </p>
           </section>
         )}
