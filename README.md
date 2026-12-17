@@ -43,6 +43,16 @@
 - **WO-3 — Bike Fit Triage UI:** Symptom intake flow, ranked biomechanical hypotheses, millimeter adjustment cards, test-ride protocol, and red-flag alerts.
 - **WO-4 — Gear Wear Tracker & Pre-Race Copilot:** Pre-populated road bike seed profile, ride logger with weather/terrain multipliers, component health bars, and Gran Fondo checklist generator.
 
+## Milestone 2 — 3D Garage & Road/MTB Fleet
+
+- **3D Garage:** a single persistent WebGL canvas (`three` + `@react-three/fiber` + `@react-three/drei`) showing a 4-bay garage, with offline procedural lighting and an accessible DOM fallback when WebGL is unavailable.
+- **Up to 4 bikes, Road or MTB:** each bike keeps its own rides, wear, setup (system weight, tire width, tubeless/clincher) and last fit result in `localStorage`.
+- **360° Showroom (`#/bike/:id`):** turntable with `+` zone pins, an 8-component wear strip (`Bar tape` on Road, `Handlebar grips` on MTB), the Equipment & Pre-Ride Copilot (Road `25–32 mm` / MTB `2.2"–2.5"` tires) and Fit Triage (Road `hoods / drops / climbing`, MTB `seated / technical climb / descending`).
+- **Dark / Light theme:** Black & Gold design system, dark by default.
+- **Tripo `.glb` models:** `/models/road-bike.glb` and `/models/mountain-bike.glb`, Meshopt-compressed, auto-normalised to rest at `y = 0`.
+
+Configuration is optional: copy `.env.example` to `.env` to set `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` or `PORT` (default `3001`).
+
 ---
 
 ## Local Development

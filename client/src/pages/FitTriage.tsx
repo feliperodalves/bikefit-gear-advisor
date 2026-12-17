@@ -5,14 +5,26 @@ import {
   DiagnoseFitRequestSchema,
   DiagnoseFitResponseSchema,
   DiscomfortAreaSchema,
-  RidingPositionSchema,
   RedFlagSymptomSchema,
   type Adjustment,
+  type BikeType,
   type BikeZone,
-  type DiagnoseFitResponse,
   type HealthState,
 } from '@bikefit/shared';
-import { RoadBikeDiagram, ZONE_NAMES, ZONE_ORDER } from '../components/RoadBikeDiagram';
+import { ZONE_NAMES, ZONE_ORDER } from '../components/RoadBikeDiagram';
+import { useFleet, type BikeRecord } from '../state/fleetStore';
+
+const POSITIONS: Record<BikeType, [string, string][]> = {
+  road: [['hoods', 'Hoods'], ['drops', 'Drops'], ['climbing', 'Climbing']],
+  mtb: [['seated', 'Seated pedaling'], ['technical_climb', 'Technical climb'], ['descending', 'Attack (descending)']],
+};
+
+/** Pin states for a bike's last fit result: affected zones warn, or go critical on a red flag. */
+export function fitZoneStates(lastFit: BikeRecord['lastFit']): Record<BikeZone, HealthState> {
+  return Object.fromEntries(
+    ZONE_ORDER.map((z) => [z, lastFit?.affectedZones.includes(z) ? (lastFit.redFlag ? 'critical' : 'warning') : 'healthy']),
+  ) as Record<BikeZone, HealthState>;
+}
 
 type RedFlag = (typeof RedFlagSymptomSchema.options)[number];
 
@@ -84,15 +96,19 @@ export interface FitTriageProps {
   onSelectZone: (zone: BikeZone | null) => void;
 }
 
-type Status = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'done'; result: DiagnoseFitResponse };
+type Status = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error'; message: string };
 
 const field = 'mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1.5 text-slate-100';
 const errorText = 'mt-1 text-sm text-rose-400';
 
+/** Fit triage for the fleet's active bike; the result is persisted as the bike's `lastFit`. */
 export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
+  const fleet = useFleet();
+  const bike = fleet.bikes.find((b) => b.id === fleet.activeBikeId);
+  const bikeType = bike?.bikeType ?? 'road';
   const [area, setArea] = useState('');
   const [onset, setOnset] = useState('');
-  const [position, setPosition] = useState('hoods');
+  const [position, setPosition] = useState(POSITIONS[bikeType][0][0]);
   const [redFlags, setRedFlags] = useState<RedFlag[]>([]);
   const [measurements, setMeasurements] = useState<Record<MeasurementKey, string>>({
     saddleHeightMm: '',
@@ -103,6 +119,7 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  if (!bike) return null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -112,6 +129,7 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
         .map(([k, v]) => [k, Number(v)]),
     );
     const parsed = DiagnoseFitRequestSchema.safeParse({
+      bikeType,
       area: area || undefined,
       onsetMinutes: onset === '' ? undefined : Number(onset),
       position,
@@ -140,19 +158,17 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
       setStatus({ kind: 'error', message: `Diagnosis failed (HTTP ${res.status}). Please try again.` });
       return;
     }
-    setStatus({ kind: 'done', result: body.data });
+    setStatus({ kind: 'idle' });
+    fleet.saveBikeFitResult(bike!.id, body.data);
     onSelectZone([...body.data.hypotheses].sort((a, b) => a.rank - b.rank)[0].zone);
   }
 
-  const result = status.kind === 'done' ? status.result : null;
-  const zoneStates = Object.fromEntries(
-    ZONE_ORDER.map((z) => [z, result?.affectedZones.includes(z) ? (result.redFlag ? 'critical' : 'warning') : 'healthy']),
-  ) as Record<BikeZone, HealthState>;
+  const result = bike.lastFit ?? null;
   const filterZone = result && selectedZone && result.adjustments.some((a) => a.zone === selectedZone) ? selectedZone : null;
   const adjustments = result?.adjustments.filter((a) => !filterZone || a.zone === filterZone) ?? [];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6">
       <form noValidate onSubmit={submit} aria-label="Fit triage" className="min-w-0 space-y-4 rounded-xl bg-slate-900 p-4">
         <label className="block text-sm">
           Discomfort area
@@ -174,9 +190,9 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
         <label className="block text-sm">
           Riding position
           <select className={field} value={position} onChange={(e) => setPosition(e.target.value)}>
-            {RidingPositionSchema.options.map((p) => (
-              <option key={p} value={p}>
-                {p[0].toUpperCase() + p.slice(1)}
+            {POSITIONS[bikeType].map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
               </option>
             ))}
           </select>
@@ -225,7 +241,6 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
       </form>
 
       <div className="min-w-0 space-y-4">
-        <RoadBikeDiagram zoneStates={zoneStates} selectedZone={selectedZone} onSelectZone={onSelectZone} />
         {result && (
           <section aria-label="Triage result" className="space-y-4">
             <p className="text-xs uppercase tracking-wide text-slate-400">
@@ -266,15 +281,15 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
                 </li>
               ))}
             </ul>
-            {filterZone && (
-              <button type="button" onClick={() => onSelectZone(null)} className="text-sm text-amber-400 underline">
+            {selectedZone && (
+              <button type="button" onClick={() => onSelectZone(null)} className="min-h-11 whitespace-nowrap text-sm text-amber-400 underline">
                 Show all
               </button>
             )}
             <p className="rounded-lg border border-emerald-700 p-3 text-sm">
               <span className="font-semibold text-emerald-400">Test-ride protocol: </span>
-              Change one variable at a time; test over {result.testProtocol.ridesMin}–{result.testProtocol.ridesMax} rides of{' '}
-              {result.testProtocol.rideKmMin}–{result.testProtocol.rideKmMax} km before changing anything else.
+              Change one variable at a time, then test over {result.testProtocol.ridesMin}–{result.testProtocol.ridesMax} rides of{' '}
+              {result.testProtocol.rideKmMin}–{result.testProtocol.rideKmMax} km.
             </p>
           </section>
         )}

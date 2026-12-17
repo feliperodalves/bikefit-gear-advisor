@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FIT_MATRIX, TEST_PROTOCOL, type BikeZone, type DiagnoseFitResponse, type DiscomfortArea } from '@bikefit/shared';
-import { FitTriage, formatAdjustment } from './FitTriage';
+import { formatAdjustment } from './FitTriage';
+import { openShowroom } from '../test/showroom';
 
 function response(area: DiscomfortArea, redFlag = false): DiagnoseFitResponse {
   const row = FIT_MATRIX[area];
@@ -24,14 +24,10 @@ function mockFetch(body: unknown) {
   return fn;
 }
 
-function Harness() {
-  const [zone, setZone] = useState<BikeZone | null>(null);
-  return <FitTriage selectedZone={zone} onSelectZone={setZone} />;
-}
-
 async function fill(area: string, onset: string, position: string, flags: string[] = []) {
   const user = userEvent.setup();
-  render(<Harness />);
+  openShowroom(['road']);
+  await user.click(screen.getByRole('tab', { name: 'Fit Triage' }));
   if (area) await user.selectOptions(screen.getByLabelText(/^Discomfort area/), area);
   await user.type(screen.getByLabelText(/^Onset \(minutes into ride\)/), onset);
   await user.selectOptions(screen.getByLabelText('Riding position'), position);
@@ -42,7 +38,11 @@ async function fill(area: string, onset: string, position: string, flags: string
 
 const hotspot = (zone: BikeZone) => document.querySelector<HTMLButtonElement>(`button[data-zone="${zone}"][aria-pressed]`)!;
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.location.hash = '';
+});
 
 describe('FitTriage form state', () => {
   it('shows inline errors and sends no request with no area and a negative onset', async () => {
@@ -76,6 +76,7 @@ describe('FitTriage result state', () => {
     expect(screen.getByText(/Deterministic rules engine/)).toBeInTheDocument();
     expect(screen.getByText(/2–3 rides of 30–60 km/)).toBeInTheDocument();
     expect(screen.getByText(/one variable at a time/i)).toBeInTheDocument();
+    expect(screen.queryByText(/before changing anything else/)).toBeNull();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     // Affected zones flagged, top hypothesis zone selected → list filtered to it.
@@ -94,6 +95,9 @@ describe('FitTriage result state', () => {
 
     await user.click(hotspot('cockpit')); // no adjustments there → show all
     expect(cards()).toHaveLength(3);
+    await user.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(hotspot('cockpit')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull();
     await user.click(screen.getByText('Shift cleats rearward by 2–3 mm.'));
     expect(hotspot('drivetrain')).toHaveAttribute('aria-pressed', 'true');
   });
