@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bike } from 'lucide-react';
 import type { BikeType, BikeZone } from '@bikefit/shared';
 import { BikeDiagramDemo } from './pages/BikeDiagramDemo';
-import { FitTriage } from './pages/FitTriage';
-import { GearTracker } from './pages/GearTracker';
+import { BikeShowroom } from './pages/BikeShowroom';
 import { ThemeToggle } from './components/ThemeToggle';
 import { BikeFormModal } from './components/BikeFormModal';
 import { GarageView } from './pages/GarageView';
@@ -22,40 +21,6 @@ function useHash() {
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
   return hash;
-}
-
-const TABS = [
-  { id: 'fit-triage', label: 'Fit Triage' },
-  { id: 'gear', label: 'Gear' },
-] as const;
-type TabId = (typeof TABS)[number]['id'];
-
-/** Tabs share one diagram selection so sibling views (WO-4) stay in sync. */
-function TabShell() {
-  const [tab, setTab] = useState<TabId>('fit-triage');
-  const [selectedZone, setSelectedZone] = useState<BikeZone | null>(null);
-  return (
-    <>
-      <div role="tablist" className="mb-4 flex gap-2 border-b border-slate-800">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            type="button"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`px-3 py-2 text-sm font-medium ${tab === t.id ? 'border-b-2 border-emerald-400 text-emerald-400' : 'text-slate-400'}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel">
-        {tab === 'fit-triage' && <FitTriage selectedZone={selectedZone} onSelectZone={setSelectedZone} />}
-        {tab === 'gear' && <GearTracker selectedZone={selectedZone} onSelectZone={setSelectedZone} />}
-      </div>
-    </>
-  );
 }
 
 const NO_ZONES: Record<BikeZone, 'healthy'> = { saddle: 'healthy', cockpit: 'healthy', drivetrain: 'healthy', wheels_brakes: 'healthy' };
@@ -132,7 +97,7 @@ export function App() {
             </div>
           </section>
         ) : bikeId ? (
-          <TabShell />
+          <BikeShowroom bikeId={bikeId} theme={theme} />
         ) : (
           <GarageView theme={theme} onAddBike={() => setAdding(true)} />
         )}
