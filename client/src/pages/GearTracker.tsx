@@ -34,7 +34,7 @@ export const componentName = (id: ThresholdComponent, bikeType: BikeType) =>
   id === 'bar_tape' && bikeType === 'mtb' ? 'Handlebar grips' : COMPONENTS.find((c) => c.id === id)!.name;
 
 const RANK: Record<HealthState, number> = { healthy: 0, warning: 1, critical: 2 };
-const BAR: Record<HealthState, string> = { healthy: 'bg-emerald-500', warning: 'bg-amber-400', critical: 'bg-rose-500' };
+const BAR: Record<HealthState, string> = { healthy: 'bg-[var(--status-healthy)]', warning: 'bg-[var(--status-warning)]', critical: 'bg-[var(--status-critical)]' };
 
 /** Effective km, per-component state and worst-per-zone state for one bike. */
 export function bikeWear(bike: BikeRecord) {
@@ -51,7 +51,7 @@ export function bikeWear(bike: BikeRecord) {
 
 type Status = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'done'; result: PreRaceResponse };
 
-const field = 'mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1.5 text-slate-100';
+const field = 'mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-cta-secondary)] px-2 py-1.5 text-[var(--ink-primary)]';
 
 export interface GearTrackerProps {
   selectedZone: BikeZone | null;
@@ -115,8 +115,8 @@ export function GearTracker({ selectedZone, onSelectZone }: GearTrackerProps) {
       <h3 className="font-semibold">{label}</h3>
       <ul className="mt-1 space-y-1 text-sm">
         {tasks.map((t) => (
-          <li key={t.id} className={t.status === 'fail' ? 'text-rose-400' : t.status === 'pass' ? 'text-emerald-400' : 'text-slate-200'}>
-            <span className="font-medium">[{t.status.toUpperCase()}] {t.title}</span> <span className="text-slate-400">— {t.detail}</span>
+          <li key={t.id} className={t.status === 'fail' ? 'text-[var(--status-critical)]' : t.status === 'pass' ? 'text-[var(--status-healthy)]' : 'text-[var(--ink-primary)]'}>
+            <span className="font-medium">[{t.status.toUpperCase()}] {t.title}</span> <span className="text-[var(--ink-muted)]">— {t.detail}</span>
           </li>
         ))}
       </ul>
@@ -126,7 +126,7 @@ export function GearTracker({ selectedZone, onSelectZone }: GearTrackerProps) {
 
   return (
     <div className="min-w-0 space-y-4">
-      <form onSubmit={logRide} aria-label="Log ride" className="grid grid-cols-2 gap-3 rounded-xl bg-slate-900 p-4 text-sm sm:grid-cols-3">
+      <form onSubmit={logRide} aria-label="Log ride" className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-sm sm:grid-cols-3">
         <label className="block">
           Distance (km)
           <input type="number" min="0" step="any" className={field} value={ride.distanceKm} onChange={(e) => setRide({ ...ride, distanceKm: e.target.value })} />
@@ -146,8 +146,8 @@ export function GearTracker({ selectedZone, onSelectZone }: GearTrackerProps) {
           </select>
         </label>
         <div className="col-span-full flex flex-wrap items-center gap-2">
-          <button type="submit" className={`${btn} bg-emerald-500 font-semibold text-emerald-950`}>Log ride</button>
-          <button type="button" onClick={() => fleet.loadSampleWear(bike.id)} className={`${btn} border border-slate-600`}>
+          <button type="submit" className={`${btn} bg-[var(--accent)] font-semibold text-[var(--accent-ink)]`}>Log ride</button>
+          <button type="button" onClick={() => fleet.loadSampleWear(bike.id)} className={`${btn} border border-[var(--border-subtle)]`}>
             Load sample wear
           </button>
           <button
@@ -156,20 +156,20 @@ export function GearTracker({ selectedZone, onSelectZone }: GearTrackerProps) {
               fleet.resetBikeWear(bike.id);
               setStatus({ kind: 'idle' });
             }}
-            className={`${btn} border border-slate-600`}
+            className={`${btn} border border-[var(--border-subtle)]`}
           >
             Reset wear
           </button>
-          <p className="text-slate-400 tabular-nums">
+          <p className="text-[var(--ink-muted)] tabular-nums">
             {gear.rides.length} {gear.rides.length === 1 ? 'ride' : 'rides'} logged · {gear.rides.reduce((s, r) => s + r.distanceKm, 0)} km
           </p>
         </div>
       </form>
 
       {selectedZone && (
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-[var(--ink-muted)]">
           Showing {ZONE_NAMES[selectedZone]} components.{' '}
-          <button type="button" onClick={() => onSelectZone(null)} className="min-h-11 whitespace-nowrap text-amber-400 underline">
+          <button type="button" onClick={() => onSelectZone(null)} className="min-h-11 whitespace-nowrap text-[var(--ink-secondary)] underline">
             Show all
           </button>
         </p>
@@ -186,11 +186,11 @@ export function GearTracker({ selectedZone, onSelectZone }: GearTrackerProps) {
                 data-component={c.id}
                 data-state={state}
                 onClick={() => onSelectZone(c.zone)}
-                className={`w-full rounded-lg border bg-slate-900 p-3 text-left ${selectedZone === c.zone ? 'border-amber-400' : 'border-slate-700'}`}
+                className={`w-full rounded-lg border bg-[var(--bg-surface)] p-3 text-left ${selectedZone === c.zone ? 'border-[var(--border-active)]' : 'border-[var(--border-subtle)]'}`}
               >
                 <span className="flex justify-between text-sm">
                   <span className="font-semibold">{name}</span>
-                  <span className={`tabular-nums ${STATE_STYLES[state].text}`}>
+                  <span className="tabular-nums" style={{ color: `var(--status-${state})` }}>
                     {Math.round(km[c.id]).toLocaleString('en-US')} / {criticalKm.toLocaleString('en-US')} km · {STATE_STYLES[state].label}
                   </span>
                 </span>
@@ -200,20 +200,20 @@ export function GearTracker({ selectedZone, onSelectZone }: GearTrackerProps) {
                   aria-valuemin={0}
                   aria-valuemax={criticalKm}
                   aria-valuenow={Math.round(km[c.id])}
-                  className="relative mt-2 block h-2 rounded bg-slate-800"
+                  className="relative mt-2 block h-2 rounded bg-[var(--bg-elevated)]"
                 >
                   <span className={`block h-2 rounded ${BAR[state]}`} style={{ width: `${Math.min(100, (km[c.id] / criticalKm) * 100)}%` }} />
-                  <span aria-hidden="true" className="absolute -top-1 h-4 w-0.5 bg-white" style={{ left: `${(warningKm / criticalKm) * 100}%` }} />
+                  <span aria-hidden="true" className="absolute -top-1 h-4 w-0.5 bg-[var(--ink-primary)]" style={{ left: `${(warningKm / criticalKm) * 100}%` }} />
                 </span>
-                <span className="mt-2 block text-xs text-slate-400">{c.action}</span>
-                {c.timeRule && <span className="block text-xs italic text-slate-500">{c.timeRule}</span>}
+                <span className="mt-2 block text-xs text-[var(--ink-muted)]">{c.action}</span>
+                {c.timeRule && <span className="block text-xs italic text-[var(--ink-muted)]">{c.timeRule}</span>}
               </button>
             </li>
           );
         })}
       </ul>
 
-      <form onSubmit={generate} aria-label="Pre-race checklist" className="grid grid-cols-2 gap-3 rounded-xl bg-slate-900 p-4 text-sm sm:grid-cols-3">
+      <form onSubmit={generate} aria-label="Pre-race checklist" className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-sm sm:grid-cols-3">
         <label className="block">
           Event distance (km)
           <input type="number" className={field} value={event.distanceKm} onChange={(e) => setEvent({ ...event, distanceKm: e.target.value })} />
@@ -263,20 +263,20 @@ export function GearTracker({ selectedZone, onSelectZone }: GearTrackerProps) {
           </select>
         </label>
         <div className="col-span-full">
-          <button type="submit" disabled={status.kind === 'loading'} className={`${btn} bg-emerald-500 font-semibold text-emerald-950 disabled:opacity-50`}>
+          <button type="submit" disabled={status.kind === 'loading'} className={`${btn} bg-[var(--accent)] font-semibold text-[var(--accent-ink)] disabled:opacity-50`}>
             {status.kind === 'loading' ? 'Generating…' : 'Generate checklist'}
           </button>
         </div>
         {status.kind === 'error' && (
-          <p role="alert" className="col-span-full text-rose-400">
+          <p role="alert" className="col-span-full text-[var(--status-critical)]">
             {status.message}
           </p>
         )}
       </form>
 
       {result && (
-        <section aria-label="Checklist result" className="space-y-3 rounded-xl bg-slate-900 p-4">
-          <p className={`font-semibold ${result.ready ? 'text-emerald-400' : 'text-rose-400'}`}>
+        <section aria-label="Checklist result" className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <p className={`font-semibold ${result.ready ? 'text-[var(--status-healthy)]' : 'text-[var(--status-critical)]'}`}>
             {result.ready ? 'Ready to race' : `Not ready: fix blockers (wear must stay < ${READINESS_MARGIN * 100}% of critical)`}
           </p>
           {taskList('Safety-critical blockers', result.safetyBlockers)}
