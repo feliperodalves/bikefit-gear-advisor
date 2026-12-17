@@ -98,8 +98,8 @@ export interface FitTriageProps {
 
 type Status = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error'; message: string };
 
-const field = 'mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1.5 text-slate-100';
-const errorText = 'mt-1 text-sm text-rose-400';
+const field = 'mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-cta-secondary)] px-2 py-1.5 text-[var(--ink-primary)]';
+const errorText = 'mt-1 text-sm text-[var(--status-critical)]';
 
 /** Fit triage for the fleet's active bike; the result is persisted as the bike's `lastFit`. */
 export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
@@ -169,7 +169,7 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
 
   return (
     <div className="grid gap-6">
-      <form noValidate onSubmit={submit} aria-label="Fit triage" className="min-w-0 space-y-4 rounded-xl bg-slate-900 p-4">
+      <form noValidate onSubmit={submit} aria-label="Fit triage" className="min-w-0 space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <label className="block text-sm">
           Discomfort area
           <select aria-invalid={!!errors.area} className={field} value={area} onChange={(e) => setArea(e.target.value)}>
@@ -198,7 +198,7 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
           </select>
         </label>
         <fieldset className="text-sm">
-          <legend className="font-medium text-rose-300">Red-flag symptoms (tick any that apply)</legend>
+          <legend className="font-medium text-[var(--status-critical)]">Red-flag symptoms (tick any that apply)</legend>
           {RedFlagSymptomSchema.options.map((f) => (
             <label key={f} className="mt-1 flex items-center gap-2">
               <input
@@ -229,12 +229,12 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
         <button
           type="submit"
           disabled={status.kind === 'loading'}
-          className="rounded-md bg-emerald-500 px-4 py-2 font-semibold text-emerald-950 disabled:opacity-50"
+          className="rounded-md bg-[var(--accent)] px-4 py-2 font-semibold text-[var(--accent-ink)] disabled:opacity-50"
         >
           {status.kind === 'loading' ? 'Analysing…' : 'Run triage'}
         </button>
         {status.kind === 'error' && (
-          <p role="alert" className="text-sm text-rose-400">
+          <p role="alert" className="text-sm text-[var(--status-critical)]">
             {status.message}
           </p>
         )}
@@ -243,7 +243,7 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
       <div className="min-w-0 space-y-4">
         {result && (
           <section aria-label="Triage result" className="space-y-4">
-            <p className="text-xs uppercase tracking-wide text-slate-400">
+            <p className="text-xs uppercase tracking-wide text-[var(--ink-muted)]">
               Source: {result.source === 'ai' ? 'AI (rule-guarded)' : 'Deterministic rules engine'}
             </p>
             <ol aria-label="Hypotheses" className="list-decimal space-y-1 pl-5">
@@ -251,13 +251,13 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
                 .sort((a, b) => a.rank - b.rank)
                 .map((h) => (
                   <li key={h.rank}>
-                    {h.text} <span className="text-slate-400">· {ZONE_NAMES[h.zone]}</span>
+                    {h.text} <span className="text-[var(--ink-muted)]">· {ZONE_NAMES[h.zone]}</span>
                   </li>
                 ))}
             </ol>
             {result.redFlag && (
-              <div role="alert" className="flex gap-3 rounded-lg border border-rose-400 bg-rose-950 p-3 text-rose-100">
-                <OctagonAlert aria-hidden="true" className="h-6 w-6 shrink-0 text-rose-400" />
+              <div role="alert" className="flex gap-3 rounded-lg border border-2 border-[var(--status-critical)] bg-[var(--bg-surface)] p-3 text-[var(--ink-primary)]">
+                <OctagonAlert aria-hidden="true" className="h-6 w-6 shrink-0 text-[var(--status-critical)]" />
                 <div>
                   <p className="font-semibold">Stop and get checked before adjusting your bike</p>
                   <p>{result.escalation}</p>
@@ -271,23 +271,23 @@ export function FitTriage({ selectedZone, onSelectZone }: FitTriageProps) {
                     type="button"
                     data-zone={a.zone}
                     onClick={() => onSelectZone(a.zone)}
-                    className={`w-full rounded-lg border bg-slate-900 p-3 text-left ${
-                      selectedZone === a.zone ? 'border-amber-400' : 'border-slate-700'
+                    className={`w-full rounded-lg border bg-[var(--bg-surface)] p-3 text-left ${
+                      selectedZone === a.zone ? 'border-[var(--border-active)]' : 'border-[var(--border-subtle)]'
                     }`}
                   >
-                    <span className="block font-semibold text-amber-300">{formatAdjustment(a)}</span>
-                    <span className="block text-sm text-slate-400">{a.rationale}</span>
+                    <span className="block font-semibold text-[var(--ink-primary)]">{formatAdjustment(a)}</span>
+                    <span className="block text-sm text-[var(--ink-muted)]">{a.rationale}</span>
                   </button>
                 </li>
               ))}
             </ul>
             {selectedZone && (
-              <button type="button" onClick={() => onSelectZone(null)} className="min-h-11 whitespace-nowrap text-sm text-amber-400 underline">
+              <button type="button" onClick={() => onSelectZone(null)} className="min-h-11 whitespace-nowrap text-sm text-[var(--ink-secondary)] underline">
                 Show all
               </button>
             )}
-            <p className="rounded-lg border border-emerald-700 p-3 text-sm">
-              <span className="font-semibold text-emerald-400">Test-ride protocol: </span>
+            <p className="rounded-lg border border-[var(--status-healthy)] p-3 text-sm">
+              <span className="font-semibold text-[var(--status-healthy)]">Test-ride protocol: </span>
               Change one variable at a time, then test over {result.testProtocol.ridesMin}–{result.testProtocol.ridesMax} rides of{' '}
               {result.testProtocol.rideKmMin}–{result.testProtocol.rideKmMax} km.
             </p>
